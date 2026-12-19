@@ -40,4 +40,6 @@ Use this file to pick up the project seamlessly on any machine after cloning `ht
 
 ## Ready-to-Paste Prompt for Continuing on Another Device
 
-> Clone `https://github.com/nor24o/techo5_fork.git` and read `docs/doppler-handoff.md`, `docs/doppler-porting.md`, `docs/dumps/omap3-echo.dts`, and `docs/images/doppler-pinout.png`. We are porting TECHO5 (`echod`, `-tags dot`) to my 2015–2016 Amazon Echo 1st Gen (`SK705DI` / `doppler`, TI DM3725, 18-pad bottom debug port). Pick up from the next unchecked step in `docs/doppler-porting.md`.
+> **Active Echo 1st Gen (`SK705DI` / `doppler`) Firmware Repo:** [`https://github.com/nor24o/echoroot-doppler`](https://github.com/nor24o/echoroot-doppler)
+>
+> Clone `https://github.com/nor24o/echoroot-doppler.git` (with `--recursive`) and read `README.md`, `kit/README.md`, `kit/doppler-pinout.png`, `kit/pogo-jig.scad`, `kit/ci-release.yml`, and `extras/README.md`. It already includes `v0.2.0` with Built-in Web UI (`:8080`), OTA self-updates + Home Assistant `Update` entity + `S60satellite` rollback, standalone local alarms, LED Ring Studio, opt-in Room Audio Monitor, AirPlay/Snapcast extras, and a C unit/integration test suite (`satellite/test/unit_test.c`). Pick up from building & testing on Linux/Docker (`kit/README.md` Step 3 & Step 5).
