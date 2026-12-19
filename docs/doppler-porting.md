@@ -39,6 +39,30 @@ Peeling back the bottom rubber foot on 2015–2016 `SK705DI` units exposes an 18
 > - **Row 4, Col 1–2 carry `+15V`** (note the three copper power vias directly below them). Never short them to neighboring pads or to USB-UART / SD adapters.
 > - These 1×1 mm pads lift easily with excess heat — use a 2 mm pogo-pin jig if possible, or thin 30 AWG wire with flux and a brief low-heat touch.
 
+## What Goes on the microSD Card (`mmc-0`)
+
+Because the TI DM3725 BootROM checks `mmc-0` before internal eMMC (`mmc-1`), you flash a single MBR disk image (`sdcard.img`, ~3 GB, fits on any 4 GB+ microSD card) with **3 partitions** (exact layout proven by [`pzbitskiy/echoroot2026`](https://github.com/pzbitskiy/echoroot2026) and [`AndreRH/echoroot`](https://gitlab.com/AndreRH/echoroot)):
+
+| Partition | Size | Type / FS | Contents |
+|---|---|---|---|
+| **`p1` (`u-boot`)** | 16 MB | MBR `0x0C` (FAT32, **bootable**) | **`MLO`** (TI X-Loader for DM3725 + 256 MB LPDDR1 — must be first!) + **`u-boot.bin`** (`MISTO_SD`, or `MISTO_SD1BIT` for 1-bit mode) |
+| **`p2` (`rootfs`)** | ~1 GB | MBR `0x83` (`ext3`) | Bootable system: `/boot/uImage`, Buildroot rootfs, Wi-Fi config (`/etc/network/interfaces`, `/etc/wpa_supplicant.conf`), satellite daemon |
+| **`p3` (`rootfs2`)** | ~1 GB | MBR `0x83` (`ext3`) | Clean copy of the rootfs used by `install.sh` if/when installing permanently to internal eMMC (`main-A`) |
+
+### Two Software Paths for `SK705DI`
+
+1. **Fastest & fully working today — Hybrid `echoroot2026` (`pzbitskiy/echoroot2026` / `crimeofheart/echoroot2026`):**
+   - Keeps Amazon's `2.6.37` kernel + **C64x+ DSP firmware** (real-time 7-mic beamforming & hardware echo cancellation), offline **`asrd`/`libpryon.so`** wake word (`Alexa`/`Echo`/`Computer`/`Amazon`), stock **`ledd`** (~200 animations), and **`buttond`** (mute latch + action + rotary volume ring).
+   - Replaces the cloud stack with Buildroot + a lightweight C **`echo-satellite`** daemon speaking the **ESPHome native API (port 6053)** straight to Home Assistant (`crimeofheart/echoroot2026` also adds Music Assistant Sendspin).
+   - Includes a reproducible Docker build (`docker/build.sh`), **1-bit / 20 MHz SD mode patches** (`mmc/u-boot-sd-1bit.patch` + `mmc/slow-sd-kernel.py` — critical when hand-soldered wires fail at 4-bit / 48 MHz!), and full instructions to install onto internal eMMC so the SD wires can be removed afterward.
+2. **Pure Mainline Linux + TECHO5 (`echod` Go 1.27 daemon):**
+   - Uses mainline Linux (`omap3-echo.dts` in [docs/dumps/omap3-echo.dts](dumps/omap3-echo.dts)) where Wi-Fi, speaker, 12-LED ring, buttons, and rotary volume ring work upstream, **but** the 7-mic `TLV320ADC3101` array + DSP beamforming/AEC are not yet implemented in mainline Linux.
+
+### Important SD Wiring Notes
+- **3.3V SD Power:** The `SDMMC Power (3V in)` pad (Row 1, Col 5) must be powered with 3.0–3.3V (without it, the Echo silently falls back to booting stock firmware from eMMC).
+- **1-Bit Mode Fallback:** If hand-soldered wires fail in U-Boot or Linux with `mmc0: error -110` or `No partition table - mmc 0`, use `MISTO_SD1BIT` + `uImage-1bit` (only needs `D0`, `CLK`, `CMD`, `3V`, `GND` at ~20 MHz).
+- **UART Connected During SD Boot:** `MISTO_SD` U-Boot waits 2 s for a key on UART and treats an undriven RX line as a keypress — keep the USB-UART adapter attached when booting from SD.
+
 ## Bring-Up Milestones
 
 ### M0 — UART Verification & Read-Only Backup (Current Step)
@@ -61,6 +85,7 @@ Peeling back the bottom rubber foot on 2015–2016 `SK705DI` units exposes an 18
 - [ ] Benchmark CPU & RAM within 256 MiB / single-core Cortex-A8 (test on-device `microWakeWord` vs Home Assistant server-side wake word `onha`).
 
 ## References
+- **Complete 2026 Echo 1st Gen Home Assistant satellite & SD image builder:** [`pzbitskiy/echoroot2026`](https://github.com/pzbitskiy/echoroot2026) (and [`crimeofheart/echoroot2026`](https://github.com/crimeofheart/echoroot2026) with Music Assistant Sendspin), continuing André Hentschel's [`AndreRH/echoroot`](https://gitlab.com/AndreRH/echoroot)
 - Upstream mainline DTS: `arch/arm/boot/dts/ti/omap/omap3-echo.dts` (saved in [docs/dumps/omap3-echo.dts](dumps/omap3-echo.dts))
 - Ike Clinton, Lance Cook, Dr. Shankar Banik — *"A Survey of Various Methods for Analyzing the Amazon Echo"* (18-pad pinout, X-Loader/U-Boot logs)
 - Alex Vanderpot — *"Amazon Echo Rooting"* Parts 1 & 2 (`vanderpot.com/2016/06/amazon-echo-rooting-part-1/`, `part-2/`)

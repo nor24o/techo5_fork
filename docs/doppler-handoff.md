@@ -33,7 +33,10 @@ Use this file to pick up the project seamlessly on any machine after cloning `ht
    - Measure idle voltage on **`UART TX`** (top-left pad) relative to `GND` (confirm 1.8V vs 3.0–3.3V before attaching a USB-UART adapter).
 2. **Capture UART boot log (`115200 8N1`)** using just **`GND`** + **`UART TX` → Adapter `RX`**:
    - Confirm X-Loader prints `Starting X-loader on mmc-0...failed!` before falling back to `mmc-1` (eMMC).
-3. **Build bootable microSD card** (`MLO` + `u-boot.bin` + mainline OMAP3 Linux kernel with `omap3-echo.dtb` + Alpine armv7 rootfs) to boot from `mmc-0` read-only and back up internal eMMC (`mmc-1`).
+3. **Build bootable microSD card** (`sdcard.img` — 3 MBR partitions: `p1` 16 MB bootable FAT32 with `MLO` + `u-boot.bin`, `p2` `ext3` rootfs with `/boot/uImage`, `p3` clean `ext3` rootfs copy for eMMC install):
+   - **Recommended fastest path (already working on `SK705DI`):** Use [`pzbitskiy/echoroot2026`](https://github.com/pzbitskiy/echoroot2026) (or [`crimeofheart/echoroot2026`](https://github.com/crimeofheart/echoroot2026) with Sendspin) to build `sdcard.img` in Docker, keeping the stock C64x+ DSP 7-mic beamformer/AEC + offline wake word + stock LEDs + ESPHome API (port 6053) for Home Assistant. Includes 1-bit / 20 MHz SD mode (`MISTO_SD1BIT` + `uImage-1bit`) if hand-soldered wires fail at 4-bit / 48 MHz.
+   - **Alternative TECHO5 mainline path:** Build mainline OMAP3 Linux (`omap3-echo.dtb`) + Alpine armv7 + `echod` (`-tags dot`), then bring up the 4× `TLV320ADC3101` mic array.
+   - Either way, **back up internal eMMC (`/dev/mmcblk1` → `EchoBackup.dd`) and verify MD5 before touching internal flash!**
 
 ## Ready-to-Paste Prompt for Continuing on Another Device
 
