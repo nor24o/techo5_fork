@@ -20,8 +20,11 @@ Use this file to pick up the project seamlessly on any machine after cloning `ht
    - Full porting plan & hardware matrix: [docs/doppler-porting.md](doppler-porting.md).
    - Upstream mainline Linux Device Tree (`Linux 5.6+` onward) downloaded to [docs/dumps/omap3-echo.dts](dumps/omap3-echo.dts) — confirming mainline Linux **already supports** `SK705DI` CPU/PMIC, SD (`mmc1`), eMMC (`mmc2`), Wi-Fi (`ath6kl_sdio` on `mmc3`), speaker (`tlv320aic32x4` + `TPA3110D2`), all 4× `LP5523` LED ring drivers (12 RGB LEDs), `KEY_MUTE`/`KEY_HELP` buttons, and the rotary volume ring (`REL_X`).
    - Only the **7-mic array** (4× `TLV320ADC3101`) still needs to be mapped into `omap3-echo.dts` once we boot Linux via SD and inspect the hardware.
-4. **Network Check:**
-   - Stock `SK705DI` runs a strict `iptables` firewall over Wi-Fi (no remote root over LAN); the unit was powered off/unplugged during initial setup, so no Echo appeared on the local LAN or setup AP. Hardware access via the 18-pad bottom debug port is the verified path in.
+4. **Network Check (Stock Firmware Behavior Observed Live):**
+   - Stock `SK705DI` drops inbound ICMP ping (`iptables`), so it does not show up in standard ping sweeps — discoverable via **mDNS multicast (`224.0.0.251:5353`)** as `dp-<id>.local` (`dp-` = `doppler`).
+   - Stock Avahi advertises `_workstation._tcp`, `_ssh._tcp`, and `_sftp-ssh._tcp`, **but `iptables` blocks inbound TCP `22`** (as well as `23`, `80`, `443`, `5555`, `6053`).
+   - Open TCP ports observed on stock firmware: **`4070`** (Spotify Connect), **`55442`** (local HTTP), and **`55443`** (local TLS).
+   - Confirms there is no remote shell over Wi-Fi; hardware access via the 18-pad bottom debug port is the verified path in.
 
 ## Exact Next Step When You Resume
 
